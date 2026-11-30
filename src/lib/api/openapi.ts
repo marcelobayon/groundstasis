@@ -331,6 +331,53 @@ export const openApiSpec = {
         },
       },
     },
+    "/claim": {
+      post: {
+        tags: ["Account"],
+        summary: "Claim an API key",
+        description:
+          "Redeem a one-time claim token (issued after a completed purchase) for an API key. No bearer auth — the claim token itself authorizes. The key is generated now and returned ONCE; it cannot be retrieved again. A second claim, a replaced link, or an expired link returns 410.",
+        operationId: "claimApiKey",
+        security: [],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["token"],
+                properties: { token: { type: "string", description: "The claim token from your claim URL." } },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "The API key, shown once.",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    data: {
+                      type: "object",
+                      properties: {
+                        api_key: { type: "string" },
+                        scopes: { type: "array", items: { type: "string" } },
+                        warning: { type: "string" },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          "404": ErrorResponse,
+          "410": ErrorResponse,
+          "429": ErrorResponse,
+        },
+      },
+    },
   },
   components: {
     securitySchemes: {

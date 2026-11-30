@@ -87,6 +87,7 @@ model User {
   apiKeys       ApiKey[]
   usageRecords  UsageRecord[]
   webhookEndpoints WebhookEndpoint[]
+  credentialIssuances CredentialIssuance[]
 }
 
 model Subscription {
@@ -326,6 +327,31 @@ model SiteMilestone {
 /// Programmatic API access key (API v1). The plaintext secret is shown once at
 /// creation and never stored — only its SHA-256 hash. `prefix` is a short,
 /// safe-to-display fragment for key lists. Scopes gate what the key may do.
+// A pending, self-service API-key issuance created after a verified payment. No
+// raw API key is stored: the key is minted only when the buyer explicitly claims
+// (see /api/v1/claim). Only the claim-token HASH is persisted. One row per Stripe
+// checkout session (idempotent against webhook retries).
+model CredentialIssuance {
+  id              String    @id @default(cuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id])
+  stripeSessionId String    @unique
+  grantedScopes   String[]  @default([])
+  // What was purchased, e.g. "check:<token>" or "subscription:<id>" — context only;
+  // entitlement is enforced off the SiteCheck/Subscription rows, not from here.
+  entitlementRef  String
+  keyName         String
+  claimTokenHash  String    @unique
+  expiresAt       DateTime
+  claimedAt       DateTime?
+  apiKeyId        String?
+  // Set when a replacement claim link is issued; a superseded row can never be claimed.
+  supersededById  String?
+  createdAt       DateTime  @default(now())
+
+  @@index([userId])
+}
+
 model ApiKey {
   id         String    @id @default(cuid())
   userId     String
