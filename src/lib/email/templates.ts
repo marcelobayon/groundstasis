@@ -230,6 +230,28 @@ export function renderCheckReady(viewUrl: string): RenderedEmail {
   return { subject, text, html: htmlShell("Your $9 site check is ready", "#FF6B00", inner, viewUrl, "Open my check") };
 }
 
+/** Sent after payment: a one-time link to claim an API key. The link carries a
+ * single-use token (24h); the key is generated and shown only when claimed. The
+ * raw key is NEVER emailed. */
+export function renderCredentialClaim(claimUrl: string): RenderedEmail {
+  const subject = "Claim your Ground Stasis API key";
+  const text = [
+    `GROUND STASIS`,
+    ``,
+    `Your purchase is confirmed and your API access is ready to claim.`,
+    `Open the secure link below and select "Reveal my API key". The key is shown`,
+    `once and cannot be retrieved again, so copy it somewhere safe.`,
+    ``,
+    claimUrl,
+    ``,
+    `This link is single-use and expires in 24 hours. You can request a new one if needed.`,
+  ].join("\n");
+  const inner = `
+    <p style="margin:12px 0 0;font-size:15px;line-height:1.6;">Your purchase is confirmed and your API access is ready to claim. Open the secure link and choose &ldquo;Reveal my API key.&rdquo; The key is shown <strong>once</strong> and cannot be retrieved again &mdash; copy it somewhere safe.</p>
+    <p style="margin:10px 0 0;font-size:13px;color:#64748B;">This link is single-use and expires in 24 hours. You can request a new one if needed.</p>`;
+  return { subject, text, html: htmlShell("Claim your API key", "#FF6B00", inner, claimUrl, "Claim my API key") };
+}
+
 export interface CheckResultEmailContext {
   siteName?: string;
   evaluation: SiteEvaluation;

@@ -4,8 +4,10 @@ import { seatsForPriceId, drawIntelligencePriceId, getTier } from "@/lib/billing
 import { getSiteRepository } from "@/lib/db/repository";
 import { createMagicLinkToken } from "@/lib/auth/magic-link";
 import { getMagicLinkSecrets } from "@/lib/env";
-import { getEmailProvider, getEmailFrom, renderMagicLink, renderCheckReady } from "@/lib/email";
+import { getEmailProvider, getEmailFrom, renderMagicLink, renderCheckReady, renderCredentialClaim } from "@/lib/email";
 import { sendPurchaseEvent } from "@/lib/analytics-mp";
+import { issueCredentialForPurchase } from "@/lib/api/issuance";
+import type { PurchaseKind } from "@/lib/api/issuance-scopes";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -103,6 +105,15 @@ export async function POST(request: Request) {
             });
             if (paid) {
               await emailCheckReady(repo, paid.token, paid.email);
+              // Issue a one-time API-key claim (scoped to reading this purchased
+              // report). The $9 entitlement is the check itself — nothing recurring.
+              await issueAndEmailClaim(repo, {
+                email: paid.email,
+                kind: "check_one_time",
+                stripeSessionId: str(data.id),
+                entitlementRef: `check:${paid.token}`,
+                keyName: "One-time check",
+              });
               if (paid.firstPayment) {
                 await reportPurchase(data, { itemId: "site_check", itemName: "Single-site satellite check", fallbackValue: 9 });
               }
@@ -130,6 +141,15 @@ export async function POST(request: Request) {
             state: "active",
           });
           await emailSetupLink(repo, sub.id, email);
+          // Issue a one-time API-key claim scoped for the monitoring workflow.
+          // Seat/usage limits are the entitlement, enforced separately — not here.
+          await issueAndEmailClaim(repo, {
+            email,
+            kind: "subscription",
+            stripeSessionId: str(data.id),
+            entitlementRef: `subscription:${subscriptionId}`,
+            keyName: "Monitoring subscription",
+          });
           if (sub.created) {
             const tier = getTier(str(metadata.gs_tier));
             await reportPurchase(data, {
@@ -204,6 +224,50 @@ async function emailSetupLink(
     subject: "Finish setting up your Ground Stasis site",
     delivered: result.delivered,
   });
+}
+
+// Best-effort: turn a completed purchase into a one-time API-key claim link and
+// email it. Idempotent per Stripe session (issueCredentialForPurchase returns a
+// url only on first issuance). NEVER throws out of the webhook — the entitlement
+// is already recorded and a replacement link can be requested, so a hiccup here
+// must not 500 the webhook (which would resend the confirmation emails).
+async function issueAndEmailClaim(
+  repo: NonNullable<ReturnType<typeof getSiteRepository>>,
+  input: { email: string; kind: PurchaseKind; stripeSessionId?: string; entitlementRef: string; keyName: string }
+): Promise<void> {
+  try {
+    if (!input.stripeSessionId) return;
+    const user = await repo.findOrCreateUserByEmail(input.email);
+    const { claimUrl } = await issueCredentialForPurchase({
+      userId: user.id,
+      stripeSessionId: input.stripeSessionId,
+      kind: input.kind,
+      entitlementRef: input.entitlementRef,
+      keyName: input.keyName,
+      appUrl: process.env.APP_URL ?? "https://groundstasis.com",
+    });
+    if (!claimUrl) return; // already issued for this session
+    const rendered = renderCredentialClaim(claimUrl);
+    const provider = getEmailProvider();
+    const result = await provider.send({
+      to: input.email,
+      from: getEmailFrom(),
+      subject: rendered.subject,
+      text: rendered.text,
+      html: rendered.html,
+    });
+    await repo.recordEmailEvent({
+      to: input.email,
+      type: "credential_claim",
+      provider: provider.name,
+      providerId: result.id,
+      subject: rendered.subject,
+      delivered: result.delivered,
+    });
+  } catch (err) {
+    // eslint-disable-next-line no-console
+    console.error("[stripe webhook] credential issuance failed:", err);
+  }
 }
 
 async function emailCheckReady(
