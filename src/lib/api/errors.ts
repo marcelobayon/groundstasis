@@ -11,6 +11,7 @@ export type ApiErrorCode =
   | "rate_limited"
   | "quota_exceeded"
   | "method_not_allowed"
+  | "gone"
   | "server_error";
 
 export interface ApiErrorBody {
@@ -29,5 +30,6 @@ export const ERROR_STATUS: Record<ApiErrorCode, number> = {
   rate_limited: 429,
   quota_exceeded: 402,
   method_not_allowed: 405,
+  gone: 410,
   server_error: 500,
 };

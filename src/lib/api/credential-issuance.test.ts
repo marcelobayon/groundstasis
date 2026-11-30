@@ -1,4 +1,9 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+
+// Isolate from the (ungenerated) Prisma client so these pure tests run; buildClaimUrl
+// pulls in the issuance store transitively but never calls the database.
+vi.mock("@/lib/db/client", () => ({ getPrisma: () => null, isDatabaseConfigured: () => false }));
+
 import {
   generateClaimToken,
   hashClaimToken,
@@ -8,6 +13,7 @@ import {
   CLAIM_TTL_MS,
 } from "./claim-token";
 import { scopesForPurchase } from "./issuance-scopes";
+import { buildClaimUrl } from "./issuance";
 
 describe("claim token", () => {
   it("generates a prefixed, high-entropy token and stores only its hash", () => {
@@ -50,5 +56,14 @@ describe("purchase → scope mapping", () => {
   it("NEVER auto-grants financials:read", () => {
     expect(scopesForPurchase("check_one_time")).not.toContain("financials:read");
     expect(scopesForPurchase("subscription")).not.toContain("financials:read");
+  });
+});
+
+describe("buildClaimUrl", () => {
+  it("builds a /claim URL with the token encoded, no double slash", () => {
+    expect(buildClaimUrl("https://groundstasis.com/", "gsclaim_abc")).toBe(
+      "https://groundstasis.com/claim?t=gsclaim_abc",
+    );
+    expect(buildClaimUrl("https://groundstasis.com", "a b")).toContain("t=a%20b");
   });
 });
