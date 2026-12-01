@@ -34,7 +34,7 @@ not observable.
 - Base URL: ${SITE.url}/api/v1
 - OpenAPI 3.1 spec: ${SITE.url}/api/v1/openapi.json
 - Auth: API key as \`Authorization: Bearer gs_live_…\` (or \`X-API-Key\`). Keys are created in the account dashboard.
-- Currently read-only (GET): sites, observations, checks, usage, webhooks. Programmatic site registration, check submission, and self-service key issuance are on the roadmap.
+- Read: sites, observations, checks, usage, webhooks. Write: register a site (POST /sites, needs sites:write + a plan seat). Credentials are issued after purchase (POST /claim). Programmatic check submission is on the roadmap.
 - Errors: \`{ "error": { "code", "message" } }\`. Respect \`Retry-After\` / \`X-RateLimit-*\` on 429.
 
 ## Docs

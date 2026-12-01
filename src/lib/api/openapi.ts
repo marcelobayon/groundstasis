@@ -40,7 +40,7 @@ export const openApiSpec = {
       "All errors return `{ \"error\": { \"code\", \"message\" } }`. Codes: `unauthorized` (401), `forbidden` (403, missing scope), `not_found` (404), `validation` (400), `rate_limited` (429 — honor `Retry-After` / `X-RateLimit-*`). 429 and 5xx are safe to retry with backoff; 400/401/403/404 are not.",
       "",
       "## Scope of this version",
-      "v1 is currently read-only (GET). Programmatic site registration, check submission, and self-service key issuance are on the roadmap.",
+      "v1 lets you read sites, observations, and checks, and register a site for monitoring (POST /sites, requires `sites:write` + a plan seat). Self-service credentials are issued after purchase (see POST /claim). Programmatic check submission is on the roadmap.",
     ].join("\n"),
   },
   servers: [{ url: "https://groundstasis.com/api/v1" }],
@@ -81,6 +81,57 @@ export const openApiSpec = {
             },
           },
           "401": ErrorResponse,
+          "403": ErrorResponse,
+          "429": ErrorResponse,
+        },
+      },
+      post: {
+        tags: ["Sites"],
+        summary: "Register a site",
+        description:
+          "Register a construction site for monitoring. Requires the `sites:write` scope AND an available plan seat (entitlement) — a key with the scope but no free seat gets 402. Provide a GeoJSON `geometry` Polygon, or `lat`+`lng`, or an `address` to geocode, plus optional `acres` (default 5). Pass an `Idempotency-Key` header to make retries safe.",
+        operationId: "createSite",
+        parameters: [
+          {
+            name: "Idempotency-Key",
+            in: "header",
+            required: false,
+            description: "A client-chosen key; a repeat with the same key returns the original site instead of creating a duplicate.",
+            schema: { type: "string" },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["name"],
+                properties: {
+                  name: { type: "string" },
+                  address: { type: "string", description: "Street address; geocoded server-side if lat/lng omitted." },
+                  lat: { type: "number" },
+                  lng: { type: "number" },
+                  acres: { type: "number", description: "Approximate site size; builds the area of interest (default 5)." },
+                  geometry: { type: "object", description: "A GeoJSON Polygon, as an alternative to a point + acres." },
+                  enable_draw_intelligence: { type: "boolean", description: "Opt into the Draw Intelligence add-on if a CDI seat is free." },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "201": {
+            description: "The created site.",
+            content: {
+              "application/json": {
+                schema: { type: "object", properties: { data: { $ref: "#/components/schemas/SiteDetail" } } },
+              },
+            },
+          },
+          "400": ErrorResponse,
+          "401": ErrorResponse,
+          "402": ErrorResponse,
           "403": ErrorResponse,
           "429": ErrorResponse,
         },

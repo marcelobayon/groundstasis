@@ -133,6 +133,9 @@ model Site {
   analysisVersion  String?
   thresholdsVersion String?
   lastEvaluatedAt  DateTime?
+  // Optional client-supplied key for idempotent creation via POST /sites. NULLs
+  // are distinct in Postgres, so sites created without one don't collide.
+  idempotencyKey   String?
   createdAt        DateTime   @default(now())
   updatedAt        DateTime   @updatedAt
 
@@ -142,6 +145,7 @@ model Site {
   analysisRuns AnalysisRun[]
   milestone    SiteMilestone?
 
+  @@unique([userId, idempotencyKey])
   @@index([userId])
   @@index([status])
 }
