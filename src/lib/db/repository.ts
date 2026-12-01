@@ -61,6 +61,8 @@ export interface CreateSiteInput {
   /** Opt the new site into Draw Intelligence if a CDI seat is free.
    *  Defaults to auto-enable when a seat is available; pass false to opt out. */
   enableDrawIntelligence?: boolean;
+  /** Optional client key for idempotent creation (POST /sites). */
+  idempotencyKey?: string;
 }
 
 export interface Entitlement {
@@ -427,6 +429,7 @@ export class SiteRepository {
         loanNumber: input.loanNumber ?? null,
         constructionStart: input.constructionStart ? new Date(input.constructionStart) : null,
         constructionEnd: input.constructionEnd ? new Date(input.constructionEnd) : null,
+        idempotencyKey: input.idempotencyKey ?? null,
         status: "DATA_GAP",
         drawIntelligence: enableCdi,
       },
@@ -731,6 +734,15 @@ export class SiteRepository {
   }
 
   /** API read: one site owned by the user, full detail. Null if not theirs. */
+  /** Resolve a site id from a prior idempotent create, scoped to the owner. */
+  async findSiteIdByIdempotencyKey(userId: string, key: string): Promise<string | null> {
+    const s = await this.db.site.findFirst({
+      where: { userId, idempotencyKey: key },
+      select: { id: true },
+    });
+    return s?.id ?? null;
+  }
+
   async getSiteForUser(
     userId: string,
     siteId: string,
