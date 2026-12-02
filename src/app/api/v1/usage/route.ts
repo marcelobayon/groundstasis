@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { authenticate } from "@/lib/api/auth";
 import { checkRateLimit, meter } from "@/lib/api/meter";
 import { usageTotalSince } from "@/lib/api/store";
+import { getCreditBalance, listCreditTransactions } from "@/lib/api/credit-store";
 import { errorBody, ERROR_STATUS } from "@/lib/api/errors";
 
 export const dynamic = "force-dynamic";
@@ -37,7 +38,11 @@ export async function GET(request: Request): Promise<NextResponse> {
 
   try {
     const periodStart = startOfMonthUTC();
-    const total = await usageTotalSince(auth.ctx.userId, periodStart);
+    const [total, creditBalance, creditTxns] = await Promise.all([
+      usageTotalSince(auth.ctx.userId, periodStart),
+      getCreditBalance(auth.ctx.userId),
+      listCreditTransactions(auth.ctx.userId, 10),
+    ]);
     await meter({
       userId: auth.ctx.userId,
       apiKeyId: auth.ctx.apiKeyId,
@@ -50,6 +55,15 @@ export async function GET(request: Request): Promise<NextResponse> {
       period: { start: periodStart.toISOString(), interval: "month_to_date" },
       usage: { total_requests: total },
       rate_limit: { per_minute: rl.limit, remaining: rl.remaining },
+      credits: {
+        balance: creditBalance,
+        recent: creditTxns.map((t) => ({
+          delta: t.delta,
+          reason: t.reason,
+          created_at: t.createdAt.toISOString(),
+          expires_at: t.expiresAt ? t.expiresAt.toISOString() : null,
+        })),
+      },
     });
   } catch {
     await meter({
