@@ -5,7 +5,6 @@ import type { Alert } from "@/lib/analysis/alerts";
 import * as map from "./mappers";
 import { fromDbStatus, type AnalysisRunData } from "./mappers";
 import { insertAlertsIdempotently } from "./idempotency";
-import { grantFreeTrialCredits } from "@/lib/api/credit-store";
 
 export interface DueSite {
   id: string;
@@ -308,24 +307,12 @@ export class SiteRepository {
   // --- entitlement / billing (Stripe webhook writes these) ------------------
 
   async findOrCreateUserByEmail(email: string): Promise<{ id: string; email: string }> {
-    const user = await this.db.user.upsert({
+    return this.db.user.upsert({
       where: { email },
       update: {},
       create: { email },
       select: { id: true, email: true },
     });
-    // Grant the one-time free trial. Idempotent (one per user), so calling it on
-    // every resolution is safe. Every path that creates a User today is
-    // email-verified (a completed Stripe payment or a magic-link login); if an
-    // UNVERIFIED creation path is ever added, gate this behind email verification.
-    try {
-      await grantFreeTrialCredits(user.id);
-    } catch (err) {
-      // Credit granting is best-effort — never block account resolution over it.
-      // eslint-disable-next-line no-console
-      console.error("[credits] free trial grant failed:", err);
-    }
-    return user;
   }
 
   /** Upsert a subscription by its Stripe id; creates the user if needed. */
