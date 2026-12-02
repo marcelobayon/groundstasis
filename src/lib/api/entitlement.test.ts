@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { canCreateSite } from "./entitlement";
+import { canCreateSite, canSubmitCheck } from "./entitlement";
 import { parseCreateSiteBody } from "./site-input";
 
 const ent = (over: Partial<ReturnType<typeof base>> = {}) => ({ ...base(), ...over });
@@ -25,6 +25,18 @@ describe("canCreateSite (entitlement, separate from scope)", () => {
       expect(d.code).toBe("quota_exceeded");
       expect(d.message).toContain("3/3");
     }
+  });
+});
+
+describe("canSubmitCheck (credit entitlement)", () => {
+  it("allows with at least one credit", () => {
+    expect(canSubmitCheck(1)).toEqual({ ok: true });
+    expect(canSubmitCheck(5)).toEqual({ ok: true });
+  });
+  it("denies with 402 at zero credits", () => {
+    const d = canSubmitCheck(0);
+    expect(d.ok).toBe(false);
+    if (!d.ok) expect(d.code).toBe("quota_exceeded");
   });
 });
 

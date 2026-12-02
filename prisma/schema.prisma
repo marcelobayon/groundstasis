@@ -88,6 +88,28 @@ model User {
   usageRecords  UsageRecord[]
   webhookEndpoints WebhookEndpoint[]
   credentialIssuances CredentialIssuance[]
+  creditLedger  CreditLedger[]
+  // Cached, operational credit balance. The CreditLedger is the source of truth;
+  // this is reconcilable against sum(delta). Updated atomically with each entry.
+  creditBalance Int            @default(0)
+}
+
+// Append-only credit ledger — the source of truth for an account's intelligence
+// credits. A credit = one successfully delivered, billable check (never a bare
+// request). Free grants expire; purchased credits do not. Every entry carries a
+// unique (userId, reason, refId) for idempotency.
+model CreditLedger {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id])
+  delta     Int       // +grant / +purchase / +refund / +adjustment, -1 per consume
+  reason    String    // free_grant | pack_purchase | check_consumed | refund | adjustment | promo
+  refId     String    // idempotency reference, unique within (userId, reason)
+  expiresAt DateTime? // set for expiring (free/promo) credits; null = never expires
+  createdAt DateTime  @default(now())
+
+  @@unique([userId, reason, refId])
+  @@index([userId])
 }
 
 model Subscription {

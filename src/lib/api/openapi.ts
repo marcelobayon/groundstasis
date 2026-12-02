@@ -358,7 +358,7 @@ export const openApiSpec = {
       get: {
         tags: ["Usage"],
         summary: "Get usage",
-        description: "Month-to-date request total and rate-limit headroom. Requires the `usage:read` scope.",
+        description: "Month-to-date request total, rate-limit headroom, and credit balance + recent transactions. Requires the `usage:read` scope.",
         operationId: "getUsage",
         responses: {
           "200": {
@@ -371,6 +371,25 @@ export const openApiSpec = {
                     period: { type: "object" },
                     usage: { type: "object" },
                     rate_limit: { type: "object" },
+                    credits: {
+                      type: "object",
+                      description: "Intelligence-check credits. A credit is spent only on a successfully delivered check.",
+                      properties: {
+                        balance: { type: "integer" },
+                        recent: {
+                          type: "array",
+                          items: {
+                            type: "object",
+                            properties: {
+                              delta: { type: "integer" },
+                              reason: { type: "string" },
+                              created_at: { type: "string", format: "date-time" },
+                              expires_at: { type: ["string", "null"], format: "date-time" },
+                            },
+                          },
+                        },
+                      },
+                    },
                   },
                 },
               },

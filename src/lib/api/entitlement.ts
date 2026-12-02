@@ -29,3 +29,15 @@ export function canCreateSite(ent: Entitlement): EntitlementDecision {
   }
   return { ok: true };
 }
+
+/** May this account submit an on-demand check? Requires at least one credit
+ * (free or purchased). A credit is only consumed on a successful result — this
+ * is the pre-flight entitlement gate, separate from the `checks:write` scope. */
+export function canSubmitCheck(creditBalance: number): EntitlementDecision {
+  if (creditBalance >= 1) return { ok: true };
+  return {
+    ok: false,
+    code: "quota_exceeded",
+    message: "No check credits remaining. Buy a credit pack, or an unused free trial credit if you have one.",
+  };
+}
