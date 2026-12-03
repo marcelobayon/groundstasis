@@ -1,7 +1,8 @@
 import type { Observation, QualityStatus, BandStats } from "@/lib/analysis/types";
-import type { SatelliteProvider } from "./provider";
+import type { SatelliteProvider, ProviderRequestMeta } from "./provider";
 import type { ProviderSite, DateRange, ObservationMetadata, PreviewImage } from "./types";
 import type { GeoJSONPolygon } from "@/lib/geo/types";
+import { parseProcessingUnitsHeader } from "@/lib/api/check-policy";
 
 // =============================================================================
 // Copernicus Data Space Ecosystem (CDSE) — Sentinel Hub Statistical API provider
@@ -83,6 +84,9 @@ export class SentinelHubProvider implements SatelliteProvider {
   readonly name = "sentinelhub-cdse";
   readonly isDemo = false;
   private token: CachedToken | null = null;
+  /** PU/metadata from the most recent statistics call. Populated opportunistically;
+   * actualPu stays null when the provider doesn't report it on the response. */
+  lastRequestMeta?: ProviderRequestMeta;
 
   constructor(private readonly config: SentinelHubConfig) {}
 
@@ -144,6 +148,13 @@ export class SentinelHubProvider implements SatelliteProvider {
       },
       body: JSON.stringify(requestBody),
     });
+    // Record real PU usage when CDSE reports it on the response header. The exact
+    // header name is unconfirmed, so parseProcessingUnitsHeader tries candidates
+    // and yields null when none is present — we NEVER fabricate a measured value.
+    this.lastRequestMeta = {
+      actualPu: parseProcessingUnitsHeader((n) => res.headers.get(n)),
+      requestCount: 1,
+    };
     if (!res.ok) throw new Error(`CDSE statistics failed: ${res.status} ${await safeText(res)}`);
     const json = (await res.json()) as StatisticalResponse;
     return parseStatisticalResponse(json);

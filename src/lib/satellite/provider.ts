@@ -13,12 +13,25 @@ import type { ProviderSite, DateRange, ObservationMetadata, PreviewImage } from 
  * band reads happen server-side. `getBandData` / `getCloudMask` are therefore
  * OPTIONAL and exist only so a future raster provider can expose them.
  */
+/** Cost/metadata from the provider's most recent request, read opportunistically
+ * so the API check path can record real Processing-Unit usage. `actualPu` is the
+ * provider-reported figure when it exposes one, else null (never fabricated). */
+export interface ProviderRequestMeta {
+  actualPu: number | null;
+  requestCount: number;
+}
+
 export interface SatelliteProvider {
   readonly name: string;
   readonly isDemo: boolean;
 
   /** True when the provider has everything it needs to make live calls. */
   isConfigured(): boolean;
+
+  /** Metadata about the provider's most recent `getAvailableObservations` call,
+   * if the implementation records it. OPTIONAL — a provider that can't report
+   * cost simply omits it, and callers treat actual usage as unknown. */
+  readonly lastRequestMeta?: ProviderRequestMeta;
 
   /** Site-level observations (as statistics) over a date range. */
   getAvailableObservations(site: ProviderSite, range: DateRange): Promise<Observation[]>;

@@ -6,6 +6,7 @@ import * as map from "./mappers";
 import { fromDbStatus, type AnalysisRunData } from "./mappers";
 import { insertAlertsIdempotently } from "./idempotency";
 import { grantFreeTrialCredits } from "@/lib/api/credit-store";
+import { snapshotFromEvaluation, type CheckResultSnapshot } from "@/lib/api/check-types";
 
 export interface DueSite {
   id: string;
@@ -933,6 +934,118 @@ export class SiteRepository {
       analyzedAt: c.analyzedAt ?? null,
       createdAt: c.createdAt,
     };
+  }
+
+  // --- B2: API check path (reuse-aware on-demand checks) --------------------
+
+  /** Load a user-owned site in the shape the check service needs: geometry for
+   * execution + current state for reuse. Null when the site isn't the user's. */
+  async getSiteForCheck(
+    userId: string,
+    siteId: string,
+  ): Promise<{
+    id: string;
+    name: string;
+    geometry: unknown;
+    areaAcres: number | null;
+    status: SiteStatus;
+    lastEvaluatedAt: Date | null;
+  } | null> {
+    const s = await this.db.site.findFirst({
+      where: { id: siteId, userId },
+      select: {
+        id: true, name: true, geometryGeojson: true, areaAcres: true,
+        status: true, lastEvaluatedAt: true,
+      },
+    });
+    if (!s) return null;
+    return {
+      id: s.id,
+      name: s.name,
+      geometry: s.geometryGeojson,
+      areaAcres: s.areaAcres ?? null,
+      status: fromDbStatus(s.status) ?? "DATA_GAP",
+      lastEvaluatedAt: s.lastEvaluatedAt ?? null,
+    };
+  }
+
+  /** The most recent DECISIVE (COMPLETE) API run for a site, with its stored
+   * result snapshot — the thing a reused/retrieved check returns. Null when no
+   * decisive run with a snapshot exists yet. Ownership is assumed pre-checked. */
+  async getLatestDecisiveRun(
+    siteId: string,
+  ): Promise<{ id: string; finishedAt: Date | null; snapshot: CheckResultSnapshot } | null> {
+    const run = await this.db.analysisRun.findFirst({
+      // DbNull (SQL NULL), not JsonNull (the JSON `null` literal): snapshots are
+      // either a real object or an unset column, never a stored JSON null.
+      where: { siteId, status: "COMPLETE", resultJson: { not: Prisma.DbNull } },
+      orderBy: { finishedAt: "desc" },
+      select: { id: true, finishedAt: true, resultJson: true },
+    });
+    if (!run || run.resultJson == null) return null;
+    return { id: run.id, finishedAt: run.finishedAt ?? null, snapshot: run.resultJson as unknown as CheckResultSnapshot };
+  }
+
+  /** Look up a prior API run by its client Idempotency-Key (scoped to the site).
+   * Lets a replayed request return the same result without re-processing. */
+  async findApiRunByIdempotencyKey(
+    siteId: string,
+    key: string,
+  ): Promise<{ id: string; finishedAt: Date | null; status: string; snapshot: CheckResultSnapshot | null } | null> {
+    const run = await this.db.analysisRun.findFirst({
+      where: { siteId, idempotencyKey: key },
+      select: { id: true, finishedAt: true, status: true, resultJson: true },
+    });
+    if (!run) return null;
+    return {
+      id: run.id,
+      finishedAt: run.finishedAt ?? null,
+      status: run.status,
+      snapshot: run.resultJson == null ? null : (run.resultJson as unknown as CheckResultSnapshot),
+    };
+  }
+
+  /**
+   * Persist one API check execution and return its run id (the check id).
+   *  - COMPLETE/DATA_GAP: upsert observations, update the site's state, store a
+   *    result snapshot (COMPLETE only) so the result is reusable.
+   *  - FAILED (provider error): record the run for audit but DO NOT touch the
+   *    site's status/lastEvaluatedAt — a provider outage must not overwrite a
+   *    site's real state or masquerade as a DATA_GAP evaluation.
+   * No alerts and no email: API checks are pull, not push.
+   */
+  async persistApiCheck(
+    siteId: string,
+    input: {
+      observations: Observation[];
+      evaluation: SiteEvaluation;
+      run: AnalysisRunData;
+      idempotencyKey?: string | null;
+    },
+  ): Promise<{ runId: string; finishedAt: Date }> {
+    const isFailed = input.run.status === "FAILED";
+    const snapshot = input.run.status === "COMPLETE" ? snapshotFromEvaluation(input.evaluation) : null;
+
+    if (!isFailed) {
+      for (const o of input.observations) {
+        await this.db.siteObservation.upsert(map.observationUpsert(siteId, o));
+      }
+      await this.db.site.update({
+        where: { id: siteId },
+        data: map.siteUpdateFromEvaluation(input.evaluation),
+      });
+    }
+
+    const base = map.analysisRunCreate(siteId, input.run, input.evaluation);
+    const created = await this.db.analysisRun.create({
+      data: {
+        ...base,
+        idempotencyKey: input.idempotencyKey ?? null,
+        resultJson: (snapshot ?? undefined) as Prisma.InputJsonValue | undefined,
+      },
+      select: { id: true, finishedAt: true },
+    });
+    return { runId: created.id, finishedAt: created.finishedAt ?? new Date() };
   }
 }
 

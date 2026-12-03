@@ -59,6 +59,71 @@ export async function recordCredits(input: GrantCreditsInput): Promise<{ applied
   }
 }
 
+/** Sentinel thrown inside the consume transaction to force a rollback when the
+ * balance would go negative. Never escapes this module. */
+class InsufficientCreditsError extends Error {}
+
+export interface ConsumeResult {
+  /** A credit was consumed on this call. */
+  consumed: boolean;
+  /** This check already consumed a credit (idempotent replay) — no double charge. */
+  alreadyConsumed: boolean;
+  /** The balance was zero (lost a race with a concurrent consume) — nothing charged. */
+  insufficient: boolean;
+}
+
+/**
+ * Consume exactly ONE credit for a delivered, billable check — atomically,
+ * idempotently, and never below zero.
+ *
+ * The ledger entry (unique on userId+reason+refId) is written FIRST: a duplicate
+ * checkId raises P2002 and we report `alreadyConsumed` (idempotent — a retried
+ * or replayed request never double-charges). The cached balance is then
+ * decremented with a CONDITIONAL update (`creditBalance >= 1`); if that matches
+ * no row the balance was zero, so we throw to roll the whole transaction back —
+ * the ledger entry is undone and we report `insufficient`. One decisive result
+ * therefore charges exactly one credit, with no race able to drive the balance
+ * negative or charge twice.
+ *
+ * refId is the check id (AnalysisRun.id), so consumption is fully traceable from
+ * the ledger entry back to the exact check that earned it.
+ */
+export async function consumeOneCredit(userId: string, checkId: string): Promise<ConsumeResult> {
+  const db = getPrisma();
+  if (!db) return { consumed: false, alreadyConsumed: false, insufficient: true };
+  try {
+    await db.$transaction(async (tx) => {
+      await tx.creditLedger.create({
+        data: { userId, delta: -1, reason: "check_consumed", refId: checkId, expiresAt: null },
+      });
+      const upd = await tx.user.updateMany({
+        where: { id: userId, creditBalance: { gte: 1 } },
+        data: { creditBalance: { decrement: 1 } },
+      });
+      if (upd.count === 0) throw new InsufficientCreditsError();
+    });
+    return { consumed: true, alreadyConsumed: false, insufficient: false };
+  } catch (err) {
+    if (isUniqueViolation(err)) return { consumed: false, alreadyConsumed: true, insufficient: false };
+    if (err instanceof InsufficientCreditsError) {
+      return { consumed: false, alreadyConsumed: false, insufficient: true };
+    }
+    throw err;
+  }
+}
+
+/** True when the account holds any PURCHASED (non-free) credits. Used to label a
+ * check's funding as "free" vs "paid" for the free-tier processing budget. In
+ * B2 (no checkout live) this is always false, so every check is free-funded. */
+export async function hasPurchasedCredits(userId: string): Promise<boolean> {
+  const db = getPrisma();
+  if (!db) return false;
+  const n = await db.creditLedger.count({
+    where: { userId, reason: "pack_purchase", delta: { gt: 0 } },
+  });
+  return n > 0;
+}
+
 /** Grant the one-time free trial (idempotent per user — refId is constant). */
 export async function grantFreeTrialCredits(userId: string): Promise<{ applied: boolean }> {
   const expiresAt = new Date(Date.now() + FREE_TRIAL_TTL_DAYS * 24 * 60 * 60 * 1000);
