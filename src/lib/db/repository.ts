@@ -1,4 +1,8 @@
-import type { PrismaClient, Prisma } from "@prisma/client";
+import type { PrismaClient } from "@prisma/client";
+// Prisma is imported as a VALUE (not `import type`): we use Prisma.DbNull, a
+// runtime value, in a query filter. A value import still exposes the Prisma.*
+// namespace types, so existing type-only uses keep working.
+import { Prisma } from "@prisma/client";
 import { getPrisma, isDatabaseConfigured } from "./client";
 import type { Observation, SiteEvaluation, SiteStatus } from "@/lib/analysis/types";
 import type { Alert } from "@/lib/analysis/alerts";
