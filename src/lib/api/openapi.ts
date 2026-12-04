@@ -210,6 +210,65 @@ export const openApiSpec = {
         },
       },
     },
+    "/checks": {
+      post: {
+        tags: ["Checks"],
+        summary: "Submit an on-demand activity check",
+        description:
+          "Run an activity check against a registered site (register it first via POST /sites). Requires the `checks:write` scope AND an available credit (entitlement). " +
+          "RESULT REUSE: a decisive result within the freshness window is returned WITHOUT a new satellite read and WITHOUT consuming a credit (`reused: true`). " +
+          "A credit is consumed only on a fresh, decisive result — never on a data gap, a provider/processing failure, or a reused/retrieved result. " +
+          "Pass `fresh: true` to force a new read (still subject to credits and the per-site cooldown). An `Idempotency-Key` header makes retries safe: the same key returns the same result with no re-processing and no double charge.",
+        operationId: "createCheck",
+        parameters: [
+          {
+            name: "Idempotency-Key",
+            in: "header",
+            required: false,
+            schema: { type: "string" },
+            description: "Client-supplied key; a replay returns the original result without re-processing or re-charging.",
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["site_id"],
+                properties: {
+                  site_id: { type: "string", description: "A site registered via POST /sites." },
+                  fresh: {
+                    type: "boolean",
+                    default: false,
+                    description: "Force a fresh satellite read even if a recent decisive result exists.",
+                  },
+                  from: { type: "string", format: "date", description: "Optional analysis window start (ISO). Provide with `to`." },
+                  to: { type: "string", format: "date", description: "Optional analysis window end (ISO). Provide with `from`." },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description:
+              "The check result. `reused` and `credit_consumed` report what actually happened; `credits_remaining` is the balance after the call.",
+            content: {
+              "application/json": {
+                schema: { type: "object", properties: { data: { $ref: "#/components/schemas/CheckResult" } } },
+              },
+            },
+          },
+          "400": ErrorResponse,
+          "401": ErrorResponse,
+          "402": ErrorResponse,
+          "403": ErrorResponse,
+          "404": ErrorResponse,
+          "429": ErrorResponse,
+        },
+      },
+    },
     "/checks/{id}": {
       get: {
         tags: ["Checks"],
@@ -564,6 +623,39 @@ export const openApiSpec = {
           provider: { type: ["string", "null"] },
           analyzed_at: { type: ["string", "null"], format: "date-time" },
           created_at: { type: "string", format: "date-time" },
+        },
+      },
+      CheckResult: {
+        type: "object",
+        description: "The result of an on-demand check. Identical shape whether freshly computed, reused, or an idempotent replay.",
+        properties: {
+          check_id: { type: "string", description: "Traces to the analysis run and, if billable, the credit ledger entry." },
+          site_id: { type: "string" },
+          status: { type: "string", enum: ["ACTIVE", "WATCH", "REVIEW", "STASIS", "DATA_GAP"] },
+          stasis_score: { type: "integer", description: "0–100 monitoring score — NOT a probability of abandonment." },
+          confidence: { type: "string", enum: ["HIGH", "MEDIUM", "LOW"] },
+          observation_count: { type: "integer", description: "Usable observations behind this result." },
+          explanation: { type: "string" },
+          as_of: { type: ["string", "null"], format: "date-time" },
+          analysis_version: { type: "string" },
+          thresholds_version: { type: "string" },
+          reused: { type: "boolean", description: "True when served from an existing result with no new satellite read." },
+          reuse_reason: {
+            type: ["string", "null"],
+            enum: ["fresh_result", "cooldown", "idempotent_replay", null],
+          },
+          credit_consumed: { type: "boolean", description: "True only on a fresh, decisive result that was charged." },
+          credits_remaining: { type: "integer" },
+          data_gap: {
+            type: "object",
+            properties: {
+              is_gap: { type: "boolean" },
+              cause: {
+                type: ["string", "null"],
+                enum: ["no_usable_imagery", "insufficient_history", "provider_error", "other", null],
+              },
+            },
+          },
         },
       },
     },

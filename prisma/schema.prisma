@@ -268,10 +268,65 @@ model AnalysisRun {
   resultScore      Int?
   resultConfidence Confidence?
   error            String?
+  // Full result snapshot for the API check path (status/score/confidence/
+  // explanation/observationCount/versions). Lets a reused or retrieved check
+  // return the SAME shape without re-running analysis. Null for runs created
+  // by the scheduled monitoring loop (which never reads it back).
+  resultJson       Json?
+  // Optional client-supplied Idempotency-Key for POST /checks. NULLs are
+  // distinct in Postgres, so monitoring runs (no key) never collide.
+  idempotencyKey   String?
   startedAt        DateTime  @default(now())
   finishedAt       DateTime?
 
+  @@unique([siteId, idempotencyKey])
   @@index([siteId, startedAt])
+}
+
+/// Ground Stasis — Internal Processing Cost Record (B2).
+///
+/// DELIBERATELY SEPARATE from CreditLedger. CreditLedger is the CUSTOMER-facing
+/// commercial ledger (what the account paid / was granted / consumed).
+/// ProcessingCostRecord is the INTERNAL cost of producing intelligence (what a
+/// satellite read actually cost us, in provider Processing Units). The two are
+/// never reconciled against each other: a decisive result consumes one customer
+/// credit AND records a processing cost; a DATA_GAP records a processing cost
+/// but consumes NO credit; a reused result records neither (no new processing).
+///
+/// Append-only. No customer ever sees this. It exists so unit economics can be
+/// measured from real data instead of assumptions.
+model ProcessingCostRecord {
+  id            String   @id @default(cuid())
+  userId        String   // account that triggered the processing (scalar; no FK by design — this is an internal log)
+  siteId        String
+  checkId       String   // the AnalysisRun.id this cost is attributed to
+  provider      String   // e.g. "sentinelhub-cdse" | "demo"
+  // Execution outcome, mirrors AnalysisRun.status: COMPLETE | DATA_GAP | FAILED.
+  outcome       String
+  // DATA_GAP/FAILED cause, best-effort and never misleading:
+  //   no_usable_imagery | insufficient_history | provider_error | other | null
+  errorClass    String?
+  // Processing Units. estimatedPU is always set (a labelled estimate, never
+  // presented as measured). actualPU is set ONLY when the provider reported it
+  // on the response; null = unknown (NEVER silently substituted with estimate).
+  estimatedPU   Float
+  actualPU      Float?
+  // How actualPU was obtained: "provider_header" | "unavailable".
+  puSource      String
+  // Whether this execution consumed a customer credit (true only on a decisive,
+  // billable result that was successfully charged).
+  creditConsumed Boolean @default(false)
+  // Whether the consuming account was on free (granted) or paid (purchased)
+  // credits at execution time. Drives the free-tier processing budget.
+  fundingType   String   // "free" | "paid"
+  requestCount  Int      @default(1)
+  retryCount    Int      @default(0)
+  createdAt     DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([siteId, createdAt])
+  @@index([checkId])
+  @@index([fundingType, createdAt])
 }
 
 model ApiLog {
