@@ -5,12 +5,14 @@
 // a conservative default. None of them is a claim about the satellite
 // provider's real quota.
 //
-// IN PARTICULAR: FREE_MONTHLY_PU_BUDGET defaults to 2000 as a cautious internal
-// cap so free traffic can never consume the whole shared allowance. The actual
-// CDSE monthly Processing-Unit allowance is UNCONFIRMED (see the unit-economics
-// doc). If it is ever confirmed to be lower than this default, LOWER the env
-// var — do not assume the default is safe. Nothing in the code hardcodes a
-// believed quota.
+// IN PARTICULAR: FREE_MONTHLY_PU_BUDGET defaults to 1000 as a deliberately low
+// internal cap so free traffic can never consume the whole shared allowance.
+// It is set low on purpose: the budget currently accrues against ESTIMATED PU
+// (actualPU isn't captured until a live provider response confirms the header),
+// and the actual CDSE monthly Processing-Unit allowance is UNCONFIRMED (see the
+// unit-economics doc). While we are metering on estimates, the guardrail stays
+// conservative. If the real allowance is ever confirmed lower, LOWER the env var
+// further — do not assume the default is safe. Nothing hardcodes a believed quota.
 
 export interface CheckConfig {
   /** A decisive result newer than this is reused instead of re-processed. */
@@ -44,7 +46,7 @@ export function getCheckConfig(): CheckConfig {
     cooldownMs: num("CHECK_COOLDOWN_MINUTES", 60) * 60 * 1000,
     maxNewChecksPerDay: num("MAX_NEW_CHECKS_PER_ACCOUNT_PER_DAY", 200),
     maxDataGapsPerDay: num("MAX_DATAGAP_PER_ACCOUNT_PER_DAY", 25),
-    freeMonthlyPuBudget: num("FREE_MONTHLY_PU_BUDGET", 2000),
+    freeMonthlyPuBudget: num("FREE_MONTHLY_PU_BUDGET", 1000),
     puPerIntervalEstimate: num("PU_PER_INTERVAL_ESTIMATE", 1),
     aggregationDays: num("CHECK_AGGREGATION_DAYS", 12),
   };
