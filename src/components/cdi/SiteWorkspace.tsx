@@ -4,6 +4,7 @@ import * as React from "react";
 import { useState } from "react";
 import { track } from "@/lib/analytics";
 import { MILESTONE_STAGES, stageLabel, type CdiFinding } from "@/lib/cdi/findings";
+import { inkOn } from "@/lib/format";
 
 const FINDING_COLOR: Record<string, string> = {
   ACTIVITY_CONSISTENT: "#00BFA5",
@@ -172,7 +173,7 @@ function FindingCard({ finding }: { finding: CdiFinding }) {
   const color = FINDING_COLOR[finding.code] ?? "#0A192F";
   return (
     <div className="card" style={{ marginTop: 16, borderTop: `4px solid ${color}` }}>
-      <span className="badge" style={{ background: color, fontSize: 12 }}>{finding.code.replace(/_/g, " ")}</span>
+      <span className="badge" style={{ background: color, color: inkOn(color), fontSize: 12 }}>{finding.code.replace(/_/g, " ")}</span>
       <h3 style={{ margin: "10px 0 6px" }}>{finding.title}</h3>
       <p className="body" style={{ marginTop: 0 }}>{finding.summary}</p>
 

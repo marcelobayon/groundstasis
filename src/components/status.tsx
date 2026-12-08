@@ -1,14 +1,15 @@
 import * as React from "react";
 import type { SiteStatus, ConfidenceLevel } from "@/lib/analysis/types";
-import { STATUS_LABEL, STATUS_COLOR } from "@/lib/format";
+import { STATUS_LABEL, STATUS_COLOR, inkOn } from "@/lib/format";
 
 export function StatusBadge({ status, size = "md" }: { status: SiteStatus; size?: "md" | "lg" }) {
   const color = STATUS_COLOR[status];
+  const ink = inkOn(color);
   const style: React.CSSProperties =
     size === "lg" ? { fontSize: 14, padding: "9px 16px" } : {};
   return (
-    <span className="badge" style={{ background: color, ...style }}>
-      <span className="dot" style={{ background: "#fff" }} />
+    <span className="badge" style={{ background: color, color: ink, ...style }}>
+      <span className="dot" style={{ background: ink }} />
       {STATUS_LABEL[status]}
     </span>
   );

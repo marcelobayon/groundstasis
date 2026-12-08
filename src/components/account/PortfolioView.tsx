@@ -1,6 +1,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { BillingButton } from "./BillingButton";
+import { inkOn } from "@/lib/format";
 
 // Account portfolio: every site the signed-in user monitors, with its latest
 // activity status. Read-only presentational component; data is fetched in the
@@ -52,8 +53,8 @@ export function PortfolioView({ sites, token }: { sites: PortfolioSite[]; token:
               <div className="card" key={s.id}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
                   <h3 style={{ margin: 0 }}>{s.name}</h3>
-                  <span className="badge" style={{ background: st.color }}>
-                    <span className="dot" style={{ background: "#fff" }} />
+                  <span className="badge" style={{ background: st.color, color: inkOn(st.color) }}>
+                    <span className="dot" style={{ background: inkOn(st.color) }} />
                     {st.label}
                   </span>
                 </div>
