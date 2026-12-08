@@ -22,7 +22,7 @@ export function ConfidenceBadge({ level }: { level: ConfidenceLevel }) {
   };
   const label: Record<ConfidenceLevel, string> = { HIGH: "High", MEDIUM: "Medium", LOW: "Low" };
   return (
-    <span className="badge badge-outline" style={{ color: "#0a192f" }}>
+    <span className="badge badge-outline" style={{ color: "var(--text)" }}>
       <span className="dot" style={{ background: color[level] }} />
       Confidence: {label[level]}
     </span>
@@ -47,7 +47,7 @@ export function StasisScoreDial({
   const cx = size / 2;
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`Stasis score ${score} of 100`}>
-      <circle cx={cx} cy={cx} r={r} fill="none" stroke="#e2e8f0" strokeWidth={stroke} />
+      <circle cx={cx} cy={cx} r={r} fill="none" stroke="var(--border)" strokeWidth={stroke} />
       <circle
         cx={cx}
         cy={cx}
@@ -60,10 +60,10 @@ export function StasisScoreDial({
         strokeDashoffset={offset}
         transform={`rotate(-90 ${cx} ${cx})`}
       />
-      <text x="50%" y="47%" textAnchor="middle" dominantBaseline="middle" fontSize={size * 0.26} fontWeight="800" fill="#0a192f">
+      <text x="50%" y="47%" textAnchor="middle" dominantBaseline="middle" fontSize={size * 0.26} fontWeight="800" fill="var(--text)">
         {score}
       </text>
-      <text x="50%" y="64%" textAnchor="middle" fontSize={size * 0.085} fill="#64748b">
+      <text x="50%" y="64%" textAnchor="middle" fontSize={size * 0.085} fill="var(--muted)">
         / 100
       </text>
     </svg>

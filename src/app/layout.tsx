@@ -1,5 +1,11 @@
 import type { Metadata } from "next";
+import { Inter } from "next/font/google";
 import "./globals.css";
+
+// Brand typeface. Inter is a variable font, so one request covers the full
+// weight range the brand uses (400/600/700/800). Self-hosted by next/font at
+// build time (no runtime request to Google), display:swap to avoid blocking.
+const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
 import { Analytics } from "@/components/Analytics";
 import { RouteAnalytics } from "@/components/route-analytics";
 import { Nav, Footer } from "@/components/chrome";
@@ -47,7 +53,7 @@ function JsonLd({ data }: { data: Record<string, unknown> }) {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={inter.variable}>
       <body>
         {/* Sitewide identity. SoftwareApplication (with the product's offers)
             lives on the homepage only, so product/offer markup is not repeated

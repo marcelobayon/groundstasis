@@ -1,27 +1,82 @@
 :root {
+  /* ============================================================
+     BRAND LAYER — Ground Stasis brand-guide hues. Do not change
+     these values. A future product reusing this system overrides
+     THIS block (and nothing below it) with its own hues.
+     ============================================================ */
   --navy: #0a192f;
   --navy-700: #122a4a;
   --slate: #64748b;
+  --slate-400: #94a3b8;
   --slate-300: #cbd5e1;
   --slate-200: #e2e8f0;
   --slate-100: #f1f5f9;
   --slate-50: #f8fafc;
   --action: #ff6b00;
   --action-700: #e25f00;
-  --success: #00bfa5;
-  --amber: #f59e0b;
-  --review: #fb8c00;
+
+  /* Status hues — the five canonical statuses are authoritative. */
+  --status-active: #00bfa5;
+  --status-watch: #f59e0b;
+  --status-review: #fb8c00;
+  --status-stasis: #ef4444;
+  --status-data-gap: #64748b;
+  /* Back-compat aliases for existing references. */
+  --success: var(--status-active);
+  --amber: var(--status-watch);
+  --review: var(--status-review);
+  --stasis: var(--status-stasis);
+  --data-gap: var(--status-data-gap);
+
+  /* ============================================================
+     SEMANTIC LAYER — brand-neutral surface/text/border roles.
+     Components reference these, never raw hues, so they flip with
+     theme and port to other products unchanged. Light defaults
+     resolve to exactly the previous values (no visible change).
+     ============================================================ */
   --bg: #ffffff;
-  --text: #0a192f;
-  --muted: #64748b;
-  --border: #e2e8f0;
+  --surface: #ffffff;
+  --surface-elevated: #ffffff;
+  --surface-subtle: var(--slate-50);
+  --text: var(--navy);
+  --text-strong: var(--navy);
+  --muted: var(--slate);
+  --border: var(--slate-200);
+  --border-strong: var(--slate-300);
+
   --radius: 12px;
   --radius-sm: 8px;
   --maxw: 1080px;
   --shadow: 0 1px 2px rgba(10, 25, 47, 0.04), 0 8px 24px rgba(10, 25, 47, 0.06);
-  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
-    "Apple Color Emoji", sans-serif;
+  --font: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    Helvetica, Arial, "Apple Color Emoji", sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* ==============================================================
+   DARK SURFACES — remaps the SEMANTIC layer only. Brand + status
+   hues are untouched. Opt any subtree in with data-theme="dark";
+   the default (no attribute) stays light and unchanged.
+   ============================================================== */
+[data-theme="dark"] {
+  --bg: var(--navy);
+  --surface: var(--navy-700);
+  --surface-elevated: #16325a;
+  --surface-subtle: rgba(255, 255, 255, 0.05);
+  --text: var(--slate-100);
+  --text-strong: #ffffff;
+  --muted: var(--slate-400);
+  --border: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.22);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px rgba(0, 0, 0, 0.35);
+  /* Set color on the scope so text that only INHERITS body color (headings,
+     bare <strong>) flips too — a data-theme change alone doesn't reach them. */
+  color: var(--text);
+}
+[data-theme="dark"] body,
+body[data-theme="dark"] {
+  background: var(--bg);
+  color: var(--text);
 }
 
 * {
@@ -53,6 +108,7 @@ h3 {
   line-height: 1.2;
   letter-spacing: -0.015em;
   margin: 0;
+  color: var(--text-strong);
 }
 
 .container {
@@ -123,12 +179,12 @@ h3 {
   text-decoration: none;
 }
 .btn-secondary {
-  background: #fff;
-  color: var(--navy);
-  border-color: var(--slate-300);
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border-strong);
 }
 .btn-secondary:hover {
-  border-color: var(--navy);
+  border-color: var(--text);
   text-decoration: none;
 }
 .btn-sm {
@@ -147,7 +203,7 @@ h3 {
   letter-spacing: 0.16em;
   font-size: 12px;
   font-weight: 700;
-  color: var(--slate);
+  color: var(--muted);
 }
 .hero h1 {
   font-size: 54px;
@@ -156,7 +212,7 @@ h3 {
 }
 .lead {
   font-size: 19px;
-  color: var(--slate);
+  color: var(--muted);
   max-width: 62ch;
   margin: 18px 0 0;
 }
@@ -168,7 +224,7 @@ h3 {
 }
 .hero-note {
   font-size: 13px;
-  color: var(--slate);
+  color: var(--muted);
   margin-top: 16px;
 }
 @media (max-width: 720px) {
@@ -205,7 +261,7 @@ h3 {
 }
 .section p.body {
   font-size: 17px;
-  color: var(--slate);
+  color: var(--muted);
   max-width: 68ch;
 }
 
@@ -238,7 +294,7 @@ h3 {
   }
 }
 .card {
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 22px;
@@ -249,7 +305,7 @@ h3 {
   margin-bottom: 6px;
 }
 .card p {
-  color: var(--slate);
+  color: var(--muted);
   font-size: 14px;
   margin: 0;
 }
@@ -288,9 +344,9 @@ h3 {
   opacity: 0.9;
 }
 .badge-outline {
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--border);
-  color: var(--slate);
+  color: var(--muted);
 }
 .demo-flag {
   display: inline-flex;
@@ -342,12 +398,12 @@ h3 {
   }
 }
 .stat {
-  background: #fff;
+  background: var(--surface);
   padding: 16px;
 }
 .stat .label {
   font-size: 12px;
-  color: var(--slate);
+  color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -389,12 +445,12 @@ h3 {
 }
 .tl-date {
   font-size: 13px;
-  color: var(--slate);
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 .tl-bar {
   height: 10px;
-  background: var(--slate-100);
+  background: var(--surface-subtle);
   border-radius: 6px;
   overflow: hidden;
   margin-top: 6px;
@@ -407,7 +463,7 @@ h3 {
 }
 .tl-meta {
   font-size: 12px;
-  color: var(--slate);
+  color: var(--muted);
   margin-top: 6px;
 }
 
@@ -426,12 +482,12 @@ h3 {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   overflow: hidden;
-  background: var(--slate-50);
+  background: var(--surface-subtle);
 }
 .scene .cap {
   padding: 8px 10px;
   font-size: 12px;
-  color: var(--slate);
+  color: var(--muted);
   border-top: 1px solid var(--border);
   display: flex;
   justify-content: space-between;
@@ -440,7 +496,7 @@ h3 {
 /* ---------- callouts ---------- */
 .callout {
   border-left: 3px solid var(--action);
-  background: var(--slate-50);
+  background: var(--surface-subtle);
   padding: 16px 18px;
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   font-size: 15px;
@@ -615,10 +671,12 @@ h3 {
 .field textarea {
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid var(--slate-300);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   font-size: 14px;
   font-family: var(--font);
+  background: var(--surface);
+  color: var(--text);
 }
 .field textarea {
   font-family: var(--mono);
@@ -626,7 +684,7 @@ h3 {
   min-height: 120px;
 }
 .muted {
-  color: var(--slate);
+  color: var(--muted);
 }
 .small {
   font-size: 13px;
@@ -651,7 +709,7 @@ h3 {
   align-items: center;
   gap: 7px;
   font-size: 14px;
-  color: var(--slate);
+  color: var(--muted);
   font-weight: 500;
 }
 .assurance .ok {
@@ -669,7 +727,7 @@ h3 {
 }
 .trust-strip span {
   font-size: 13px;
-  color: var(--slate);
+  color: var(--muted);
   display: inline-flex;
   gap: 8px;
   align-items: center;
@@ -773,6 +831,130 @@ a.card {
 a.card:hover {
   transform: translateY(-2px);
   box-shadow: var(--shadow);
-  border-color: var(--slate-300);
+  border-color: var(--border-strong);
   text-decoration: none;
+}
+
+/* ===================================================================
+   Phase 2 — dark hero, product preview, dark final CTA (additive)
+   =================================================================== */
+.hero-dark {
+  background: linear-gradient(180deg, #0a192f 0%, #0c2138 100%);
+  border-bottom: 1px solid var(--border);
+}
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 48px;
+  align-items: center;
+}
+.hero-grid .hero-actions {
+  margin-top: 28px;
+}
+.hero-preview-wrap {
+  min-width: 0;
+}
+@media (max-width: 920px) {
+  .hero-grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+}
+
+/* product preview card (sits inside the dark hero via data-theme) */
+.hero-preview {
+  padding: 20px;
+}
+.hero-preview-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.hero-preview-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  margin: 16px 0;
+}
+.hpv-stat {
+  background: var(--surface);
+  padding: 12px 10px;
+  text-align: center;
+}
+.hpv-stat-n {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.hpv-stat-l {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.hero-preview-focus {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.hpv-focus-note {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 8px 0 10px;
+  line-height: 1.5;
+}
+.hero-preview-list {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+}
+.hpv-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 2px;
+  border-top: 1px solid var(--border);
+}
+.hpv-row:first-child {
+  border-top: none;
+}
+.hpv-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
+}
+.hpv-row-name {
+  flex: 1;
+  font-size: 14px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* dark final CTA — bookends the dark hero */
+.finalcta-dark {
+  background: linear-gradient(180deg, #0c2138 0%, #0a192f 100%);
+  border-bottom: none;
+}
+
+/* ===================================================================
+   Phase 3 — dark authenticated app surfaces (additive)
+   .app-dark fills the viewport so there's no light gap above the
+   (already dark) footer. Pair it with data-theme="dark".
+   =================================================================== */
+.app-dark {
+  background: var(--bg);
+  min-height: calc(100vh - 65px);
+  border-bottom: none;
 }

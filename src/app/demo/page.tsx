@@ -55,7 +55,7 @@ export default function DemoPage() {
   const statusColor = STATUS_COLOR[ev.status];
 
   return (
-    <section className="section" style={{ borderBottom: "none" }}>
+    <section className="section app-dark" data-theme="dark" style={{ borderBottom: "none" }}>
       <PageView event="dashboard_view" params={{ demo: true }} />
       <div className="container">
         <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 18 }}>
@@ -170,7 +170,7 @@ export default function DemoPage() {
                           <span
                             style={{
                               width: `${Math.max(3, Math.min(100, ((r.changePercent ?? 0) / maxChange) * 100))}%`,
-                              background: (r.changePercent ?? 0) < ev.stasis.baselineChangePercent * 0.4 ? "var(--action)" : "var(--navy)",
+                              background: (r.changePercent ?? 0) < ev.stasis.baselineChangePercent * 0.4 ? "var(--action)" : "var(--text)",
                             }}
                           />
                         </div>
