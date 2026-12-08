@@ -47,3 +47,26 @@ export const CONFIDENCE_LABEL: Record<string, string> = {
   MEDIUM: "Medium",
   LOW: "Low",
 };
+
+// Readable text/icon ink for a solid-color chip (status badge). Picks navy or
+// white — whichever has higher WCAG contrast on the given background — so
+// badges stay legible on light status hues (teal/amber/orange) where white
+// text failed AA. Hue-agnostic: works whatever the status colors are set to.
+function relLuminance(hex: string): number {
+  const n = hex.replace("#", "");
+  const ch = [0, 2, 4].map((i) => {
+    const v = parseInt(n.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+}
+function contrast(a: string, b: string): number {
+  const la = relLuminance(a);
+  const lb = relLuminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+export function inkOn(backgroundHex: string): string {
+  return contrast("#0a192f", backgroundHex) >= contrast("#ffffff", backgroundHex)
+    ? "#0a192f"
+    : "#ffffff";
+}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { inkOn } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "API Documentation",
@@ -35,7 +36,7 @@ function Endpoint({
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         <span
           className="badge"
-          style={{ background: "#00BFA5", fontFamily: "monospace", letterSpacing: 0.5 }}
+          style={{ background: "#00BFA5", color: inkOn("#00BFA5"), fontFamily: "monospace", letterSpacing: 0.5 }}
         >
           {method}
         </span>
