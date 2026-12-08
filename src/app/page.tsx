@@ -2,6 +2,7 @@ import * as React from "react";
 import { CtaButton } from "@/components/cta";
 import { PageView } from "@/components/pageview";
 import { PricingSection } from "@/components/pricing-section";
+import { HeroPreview } from "@/components/HeroPreview";
 import { SITE } from "@/lib/config/site";
 
 const FAQ: { q: string; a: string }[] = [
@@ -74,28 +75,35 @@ export default function LandingPage() {
         }}
       />
 
-      {/* ---------- hero ---------- */}
-      <section className="hero">
+      {/* ---------- hero (dark) ---------- */}
+      <section className="hero hero-dark" data-theme="dark">
         <div className="container">
-          <div className="eyebrow">Satellite monitoring for construction lenders</div>
-          <h1>Know the moment a financed site goes quiet.</h1>
-          <p className="lead">
-            The money&rsquo;s already out the door. Then the site slows down — and between inspections, you&rsquo;re the
-            last to know. Ground Stasis watches your projects by satellite and flags unusual drops in observable
-            activity, so a stalling build is a Tuesday email, not a surprise at the next draw.
-          </p>
-          <div className="hero-actions">
-            <CtaButton href="/#pricing" event="cta_click" params={{ location: "hero" }}>
-              Check a site for $9
-            </CtaButton>
-            <CtaButton href="/demo" event="cta_click" params={{ location: "hero_secondary" }} variant="secondary">
-              See a worked example
-            </CtaButton>
-          </div>
-          <div className="assurance">
-            <span><span className="ok">✓</span> $9 to start — one-time, not a subscription</span>
-            <span><span className="ok">✓</span> No account needed to see a result</span>
-            <span><span className="ok">✓</span> Self-serve. No demos, no sales calls</span>
+          <div className="hero-grid">
+            <div className="hero-copy">
+              <div className="eyebrow">Satellite monitoring for construction lenders</div>
+              <h1>Know the moment a financed site goes quiet.</h1>
+              <p className="lead">
+                The money&rsquo;s already out the door. Then the site slows down — and between inspections, you&rsquo;re
+                the last to know. Ground Stasis watches your projects by satellite and flags unusual drops in observable
+                activity, so a stalling build is a Tuesday email, not a surprise at the next draw.
+              </p>
+              <div className="hero-actions">
+                <CtaButton href="/#pricing" event="cta_click" params={{ location: "hero" }}>
+                  Check a site for $9
+                </CtaButton>
+                <CtaButton href="/demo" event="cta_click" params={{ location: "hero_secondary" }} variant="secondary">
+                  See a worked example
+                </CtaButton>
+              </div>
+              <div className="assurance">
+                <span><span className="ok">✓</span> $9 to start — one-time, not a subscription</span>
+                <span><span className="ok">✓</span> No account needed to see a result</span>
+                <span><span className="ok">✓</span> Self-serve. No demos, no sales calls</span>
+              </div>
+            </div>
+            <div className="hero-preview-wrap">
+              <HeroPreview />
+            </div>
           </div>
           <div className="trust-strip">
             <span>◰ Built on Copernicus Sentinel-2 — Europe&rsquo;s public Earth-observation program</span>
@@ -325,8 +333,8 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ---------- final CTA ---------- */}
-      <section className="section finalcta" style={{ textAlign: "center" }}>
+      {/* ---------- final CTA (dark) ---------- */}
+      <section className="section finalcta finalcta-dark" data-theme="dark" style={{ textAlign: "center" }}>
         <div className="container">
           <h2 style={{ margin: "0 auto", maxWidth: "22ch" }}>
             Spend $9 to find out what the satellite already saw.

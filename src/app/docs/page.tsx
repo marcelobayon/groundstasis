@@ -8,9 +8,13 @@ export const metadata: Metadata = {
   alternates: { canonical: "https://groundstasis.com/docs" },
 };
 
+// Dark "terminal" code panel. Theme-independent by design: it reads as an inset
+// panel on both the light and dark site. The border delineates it from the dark
+// page background (where #0f172a sits close to navy).
 const codeBlock: React.CSSProperties = {
   background: "#0f172a",
   color: "#e2e8f0",
+  border: "1px solid var(--border)",
   borderRadius: 8,
   padding: "14px 16px",
   overflowX: "auto",
@@ -49,7 +53,7 @@ function Endpoint({
 
 export default function DocsPage() {
   return (
-    <section className="section">
+    <section className="section app-dark" data-theme="dark">
       <div className="container" style={{ maxWidth: 820 }}>
         <div className="eyebrow">Developers</div>
         <h1 style={{ fontSize: 32, margin: "10px 0 8px" }}>Ground Stasis API</h1>

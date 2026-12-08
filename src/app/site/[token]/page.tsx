@@ -76,7 +76,7 @@ export default async function SiteWorkspacePage({ params }: { params: { token: s
   }
 
   return (
-    <section className="section">
+    <section className="section app-dark" data-theme="dark">
       <div className="container" style={{ maxWidth: 820 }}>{content}</div>
     </section>
   );

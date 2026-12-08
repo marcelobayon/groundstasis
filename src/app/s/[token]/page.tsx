@@ -16,7 +16,7 @@ export default function MagicLinkPage({ params }: { params: { token: string } })
     : ({ valid: false, reason: "MAGIC_LINK_SECRET not configured in this environment" } as const);
 
   return (
-    <section className="section">
+    <section className="section app-dark" data-theme="dark">
       <div className="container" style={{ maxWidth: 560 }}>
         {result.valid ? (
           <>

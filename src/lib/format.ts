@@ -34,11 +34,15 @@ export const STATUS_LABEL: Record<SiteStatus, string> = {
   DATA_GAP: "Data gap",
 };
 
+// Single source of truth for status color, aligned to the brand guide's status
+// system. STASIS is red (#EF4444) per the brand guide — previously #FF6B00, which
+// collided with the orange action color. These hex values mirror the --status-*
+// CSS tokens in globals.css; keep the two in sync.
 export const STATUS_COLOR: Record<SiteStatus, string> = {
   ACTIVE: "#00BFA5",
   WATCH: "#F59E0B",
   REVIEW: "#FB8C00",
-  STASIS: "#FF6B00",
+  STASIS: "#EF4444",
   DATA_GAP: "#64748B",
 };
 

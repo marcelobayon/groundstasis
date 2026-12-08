@@ -79,7 +79,7 @@ export default async function AccountPage({
   }
 
   return (
-    <section className="section">
+    <section className="section app-dark" data-theme="dark">
       <div className="container" style={{ maxWidth: 920 }}>
         {content}
       </div>

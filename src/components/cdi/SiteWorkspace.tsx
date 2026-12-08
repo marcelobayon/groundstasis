@@ -178,16 +178,16 @@ function FindingCard({ finding }: { finding: CdiFinding }) {
 
       <div className="grid grid-2" style={{ gap: 16, marginTop: 12 }}>
         <div>
-          <div className="small" style={{ fontWeight: 700, textTransform: "uppercase", letterSpacing: ".06em", color: "#64748b" }}>Reported</div>
-          <ul className="small" style={{ margin: "6px 0 0", paddingLeft: 16, color: "#334155" }}>
+          <div className="small" style={{ fontWeight: 700, textTransform: "uppercase", letterSpacing: ".06em", color: "var(--muted)" }}>Reported</div>
+          <ul className="small" style={{ margin: "6px 0 0", paddingLeft: 16, color: "var(--text)" }}>
             <li>Stage: {stageLabel(finding.reported.stage)}</li>
             {finding.reported.targetDate && <li>Target date: {finding.reported.targetDate}</li>}
             {finding.reported.actualStageReported && <li>Actual reported: {finding.reported.actualStageReported}</li>}
           </ul>
         </div>
         <div>
-          <div className="small" style={{ fontWeight: 700, textTransform: "uppercase", letterSpacing: ".06em", color: "#64748b" }}>Observed (satellite)</div>
-          <ul className="small" style={{ margin: "6px 0 0", paddingLeft: 16, color: "#334155" }}>
+          <div className="small" style={{ fontWeight: 700, textTransform: "uppercase", letterSpacing: ".06em", color: "var(--muted)" }}>Observed (satellite)</div>
+          <ul className="small" style={{ margin: "6px 0 0", paddingLeft: 16, color: "var(--text)" }}>
             <li>Activity status: {finding.observed.status}</li>
             <li>Latest observation: {finding.observed.latestObservationDate ?? "—"}</li>
             <li>Usable observations: {finding.observed.usableObservationCount}</li>
@@ -196,7 +196,7 @@ function FindingCard({ finding }: { finding: CdiFinding }) {
         </div>
       </div>
 
-      <p className="small" style={{ marginTop: 14, color: "#0A192F" }}>
+      <p className="small" style={{ marginTop: 14, color: "var(--text)" }}>
         <strong>Recommended next action:</strong> {finding.action}
       </p>
       <p className="small muted" style={{ marginTop: 10 }}>{finding.limitations}</p>
